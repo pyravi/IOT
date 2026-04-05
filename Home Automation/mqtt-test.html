@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 Relay Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #162033;
+      --panel-2: #1e293b;
+      --ink: #e2e8f0;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, 0.2);
+      --on: #22c55e;
+      --off: #ef4444;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #0f172a, #020617);
+      color: var(--ink);
+    }
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .hero, .card, .panel {
+      background: rgba(22, 32, 51, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+    }
+    .hero, .panel { padding: 20px; }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .toolbar, .stats, .buttonRow {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar {
+      margin-top: 18px;
+    }
+    .stats {
+      margin-top: 18px;
+    }
+    .panelStat {
+      min-width: 190px;
+      flex: 1 1 190px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .label {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .value {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .card {
+      padding: 16px;
+      background: var(--panel-2);
+    }
+    .cardHead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .cardHead h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.18);
+      color: #fecaca;
+    }
+    .badge.on {
+      background: rgba(34, 197, 94, 0.18);
+      color: #bbf7d0;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    .buttonRow {
+      margin-top: 10px;
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: wait; transform: none; }
+    .primary { background: var(--on); color: #052e16; }
+    .danger { background: var(--off); color: white; }
+    .secondary { background: #334155; color: #e2e8f0; }
+    .wide { min-width: 120px; }
+    .rangeWrap {
+      margin-top: 18px;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin-top: 10px;
+    }
+    .statusBar {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      color: #bae6fd;
+      line-height: 1.6;
+    }
+    .hostRow {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto auto;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .hostRow input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #0f172a;
+      color: var(--ink);
+      font: inherit;
+    }
+    code {
+      background: rgba(15, 23, 42, 0.8);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    @media (max-width: 560px) {
+      .hero h1 { font-size: 1.55rem; }
+      .page { padding: 14px; }
+      .hostRow { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <h1>ESP32 Smart Relay Dashboard</h1>
+      <p>Control all 8 relay channels from this page, monitor live state from the ESP32, and adjust both dimmers without leaving the browser.</p>
+
+      <div class="toolbar">
+        <button class="primary wide" id="allOnBtn">All ON</button>
+        <button class="danger wide" id="allOffBtn">All OFF</button>
+        <button class="secondary wide" id="refreshBtn">Refresh</button>
+      </div>
+
+      <div class="hostRow">
+        <input id="esp32Host" placeholder="ESP32 IP or host, for example 192.168.1.25" />
+        <button class="secondary" id="saveHostBtn">Save Host</button>
+        <button class="secondary" id="connectBtn">Connect</button>
+      </div>
+
+      <div class="stats">
+        <div class="panelStat">
+          <div class="label">WebSocket</div>
+          <div class="value" id="wsState">Connecting...</div>
+        </div>
+        <div class="panelStat">
+          <div class="label">Wi-Fi</div>
+          <div class="value" id="wifiState">Unknown</div>
+        </div>
+        <div class="panelStat">
+          <div class="label">MQTT</div>
+          <div class="value" id="mqttState">Unknown</div>
+        </div>
+        <div class="panelStat">
+          <div class="label">IP Address</div>
+          <div class="value" id="ipState">-</div>
+        </div>
+      </div>
+
+      <div class="statusBar" id="statusBar">
+        Waiting for ESP32 state...
+      </div>
+    </section>
+
+    <section class="grid" id="relayGrid"></section>
+
+    <section class="panel" style="margin-top:20px;">
+      <h2 style="margin:0 0 14px;">Dimmer Control</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="cardHead">
+            <h3>Dimmer 1</h3>
+            <span class="badge on" id="dimmer0Value">0</span>
+          </div>
+          <div class="meta">Command format: <code>D0:value</code></div>
+          <div class="rangeWrap">
+            <input type="range" id="dimmer0" min="0" max="255" value="0">
+          </div>
+        </div>
+        <div class="card">
+          <div class="cardHead">
+            <h3>Dimmer 2</h3>
+            <span class="badge on" id="dimmer1Value">0</span>
+          </div>
+          <div class="meta">Command format: <code>D1:value</code></div>
+          <div class="rangeWrap">
+            <input type="range" id="dimmer1" min="0" max="255" value="0">
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let ws = null;
+    let currentState = {
+      relays: Array(8).fill(0),
+      dim: [0, 0],
+      wifi: false,
+      mqtt: false,
+      ip: "-"
+    };
+    let busy = false;
+    let reconnectTimer = null;
+    const hostInput = document.getElementById("esp32Host");
+
+    function getStoredHost() {
+      const saved = localStorage.getItem("esp32_ws_host");
+      if (saved) return saved;
+      return location.hostname || "";
+    }
+
+    function currentHost() {
+      return hostInput.value.trim();
+    }
+
+    function currentWsUrl() {
+      const host = currentHost();
+      if (!host) return "";
+      return `ws://${host}/ws`;
+    }
+
+    function setStatus(message) {
+      document.getElementById("statusBar").innerHTML = message;
+    }
+
+    function setBusy(value) {
+      busy = value;
+      document.querySelectorAll("button").forEach((btn) => {
+        btn.disabled = value;
+      });
+    }
+
+    function send(message) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        setStatus("WebSocket is not connected to the ESP32.");
+        return false;
+      }
+      ws.send(message);
+      return true;
+    }
+
+    function ensureRelayState(index, targetOn) {
+      const current = !!currentState.relays[index];
+      if (current === targetOn) {
+        setStatus(`Relay ${index + 1} is already ${targetOn ? "ON" : "OFF"}.`);
+        return;
+      }
+      setBusy(true);
+      send(`R${index}`);
+      setTimeout(() => setBusy(false), 250);
+    }
+
+    function render() {
+      document.getElementById("wsState").textContent = ws && ws.readyState === WebSocket.OPEN ? "Connected" : "Disconnected";
+      document.getElementById("wifiState").textContent = currentState.wifi ? "Connected" : "Offline";
+      document.getElementById("mqttState").textContent = currentState.mqtt ? "Connected" : "Disconnected";
+      document.getElementById("ipState").textContent = currentState.ip || "-";
+
+      let html = "";
+      currentState.relays.forEach((relayOn, index) => {
+        html += `
+          <article class="card">
+            <div class="cardHead">
+              <h3>Relay ${index + 1}</h3>
+              <span class="badge ${relayOn ? "on" : ""}">${relayOn ? "ON" : "OFF"}</span>
+            </div>
+            <div class="meta">
+              GPIO ${[13,14,16,17,18,19,21,22][index]}<br>
+              ${relayOn ? "Channel is active" : "Channel is inactive"}
+            </div>
+            <div class="buttonRow">
+              <button class="primary" onclick="ensureRelayState(${index}, true)">ON</button>
+              <button class="danger" onclick="ensureRelayState(${index}, false)">OFF</button>
+              <button class="secondary" onclick="send('R${index}')">Toggle</button>
+            </div>
+          </article>
+        `;
+      });
+      document.getElementById("relayGrid").innerHTML = html;
+
+      document.getElementById("dimmer0").value = currentState.dim[0] || 0;
+      document.getElementById("dimmer1").value = currentState.dim[1] || 0;
+      document.getElementById("dimmer0Value").textContent = currentState.dim[0] || 0;
+      document.getElementById("dimmer1Value").textContent = currentState.dim[1] || 0;
+
+      setStatus(
+        `Wi-Fi: <strong>${currentState.wifi ? "Connected" : "Offline"}</strong> | ` +
+        `MQTT: <strong>${currentState.mqtt ? "Connected" : "Disconnected"}</strong> | ` +
+        `IP: <strong>${currentState.ip || "-"}</strong>`
+      );
+    }
+
+    function connectWebSocket() {
+      const wsUrl = currentWsUrl();
+      if (!wsUrl) {
+        setStatus("Enter the ESP32 IP address first, then click Connect.");
+        return;
+      }
+
+      if (ws) {
+        ws.close();
+      }
+
+      setStatus(`Connecting to <code>${wsUrl}</code> ...`);
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        clearTimeout(reconnectTimer);
+        render();
+        setStatus(`Connected to ESP32 dashboard at <code>${wsUrl}</code>.`);
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          currentState = JSON.parse(event.data);
+          render();
+        } catch (error) {
+          setStatus(`State parse failed: ${error.message}`);
+        }
+      };
+
+      ws.onclose = () => {
+        render();
+        setStatus(`WebSocket disconnected from <code>${wsUrl}</code>. Reconnecting...`);
+        reconnectTimer = setTimeout(connectWebSocket, 1500);
+      };
+
+      ws.onerror = () => {
+        setStatus(`WebSocket error for <code>${wsUrl}</code>. Check ESP32 IP and page connection.`);
+      };
+    }
+
+    document.getElementById("allOnBtn").addEventListener("click", () => {
+      setBusy(true);
+      send("ALLON");
+      setTimeout(() => setBusy(false), 250);
+    });
+
+    document.getElementById("allOffBtn").addEventListener("click", () => {
+      setBusy(true);
+      send("ALLOFF");
+      setTimeout(() => setBusy(false), 250);
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      connectWebSocket();
+    });
+
+    document.getElementById("saveHostBtn").addEventListener("click", () => {
+      localStorage.setItem("esp32_ws_host", currentHost());
+      setStatus(`Saved ESP32 host: <code>${currentHost()}</code>`);
+    });
+
+    document.getElementById("connectBtn").addEventListener("click", () => {
+      localStorage.setItem("esp32_ws_host", currentHost());
+      connectWebSocket();
+    });
+
+    document.getElementById("dimmer0").addEventListener("change", (event) => {
+      send(`D0${event.target.value}`);
+    });
+
+    document.getElementById("dimmer1").addEventListener("change", (event) => {
+      send(`D1${event.target.value}`);
+    });
+
+    hostInput.value = getStoredHost();
+    connectWebSocket();
+    render();
+  </script>
+</body>
+</html>
