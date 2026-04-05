@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ESP32 Relay Dashboard</title>
+  <title>EMQX Cloud MQTT Tester</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -11,10 +11,11 @@
       --panel-2: #1e293b;
       --ink: #e2e8f0;
       --muted: #94a3b8;
-      --line: rgba(148, 163, 184, 0.2);
+      --line: rgba(148, 163, 184, 0.18);
       --on: #22c55e;
       --off: #ef4444;
       --accent: #38bdf8;
+      --warn: #f59e0b;
     }
 
     * { box-sizing: border-box; }
@@ -29,13 +30,13 @@
       margin: 0 auto;
       padding: 20px;
     }
-    .hero, .card, .panel {
+    .hero, .panel, .card, .log {
       background: rgba(22, 32, 51, 0.92);
       border: 1px solid var(--line);
       border-radius: 18px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
     }
-    .hero, .panel { padding: 20px; }
+    .hero, .panel, .log { padding: 20px; }
     .hero h1 {
       margin: 0 0 10px;
       font-size: 2rem;
@@ -45,41 +46,65 @@
       color: var(--muted);
       line-height: 1.6;
     }
-    .toolbar, .stats, .buttonRow {
-      display: flex;
+    .formGrid, .grid, .toolbar, .stats, .buttonRow {
+      display: grid;
       gap: 12px;
-      flex-wrap: wrap;
+    }
+    .formGrid {
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      margin-top: 18px;
     }
     .toolbar {
+      grid-template-columns: repeat(auto-fit, minmax(120px, max-content));
+      justify-content: start;
       margin-top: 18px;
     }
     .stats {
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       margin-top: 18px;
     }
-    .panelStat {
-      min-width: 190px;
-      flex: 1 1 190px;
+    .grid {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin-top: 20px;
+    }
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .field input, .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #0f172a;
+      color: var(--ink);
+      padding: 11px 12px;
+      font: inherit;
+    }
+    .field textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+    .stat {
       background: var(--panel-2);
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 14px 16px;
     }
-    .label {
+    .stat .label {
       font-size: 0.82rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
       margin-bottom: 8px;
     }
-    .value {
-      font-size: 1.25rem;
+    .stat .value {
+      font-size: 1.2rem;
       font-weight: 700;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-top: 20px;
+      word-break: break-word;
     }
     .card {
       padding: 16px;
@@ -115,6 +140,7 @@
       line-height: 1.5;
     }
     .buttonRow {
+      grid-template-columns: repeat(3, 1fr);
       margin-top: 10px;
     }
     button {
@@ -131,14 +157,8 @@
     .primary { background: var(--on); color: #052e16; }
     .danger { background: var(--off); color: white; }
     .secondary { background: #334155; color: #e2e8f0; }
-    .wide { min-width: 120px; }
-    .rangeWrap {
-      margin-top: 18px;
-    }
-    input[type="range"] {
-      width: 100%;
-      margin-top: 10px;
-    }
+    .accent { background: var(--accent); color: #082f49; }
+    .warn { background: var(--warn); color: #1c1917; }
     .statusBar {
       margin-top: 18px;
       padding: 14px 16px;
@@ -148,20 +168,18 @@
       color: #bae6fd;
       line-height: 1.6;
     }
-    .hostRow {
-      display: grid;
-      grid-template-columns: minmax(220px, 1fr) auto auto;
-      gap: 10px;
-      margin-top: 16px;
+    .log {
+      margin-top: 20px;
     }
-    .hostRow input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: #0f172a;
-      color: var(--ink);
-      font: inherit;
+    .log pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 320px;
+      overflow: auto;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     code {
       background: rgba(15, 23, 42, 0.8);
@@ -171,49 +189,64 @@
     @media (max-width: 560px) {
       .hero h1 { font-size: 1.55rem; }
       .page { padding: 14px; }
-      .hostRow { grid-template-columns: 1fr; }
+      .buttonRow { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="page">
     <section class="hero">
-      <h1>ESP32 Smart Relay Dashboard</h1>
-      <p>Control all 8 relay channels from this page, monitor live state from the ESP32, and adjust both dimmers without leaving the browser.</p>
+      <h1>EMQX Cloud Relay Tester</h1>
+      <p>Connect directly to your EMQX Cloud WebSocket endpoint over TLS, publish relay and dimmer commands, and watch the same MQTT state that your ESP32 publishes.</p>
 
-      <div class="toolbar">
-        <button class="primary wide" id="allOnBtn">All ON</button>
-        <button class="danger wide" id="allOffBtn">All OFF</button>
-        <button class="secondary wide" id="refreshBtn">Refresh</button>
+      <div class="formGrid">
+        <div class="field">
+          <label for="brokerUrl">Broker URL</label>
+          <input id="brokerUrl" value="wss://df71f226.ala.asia-southeast1.emqxsl.com:8084/mqtt">
+        </div>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" value="ESP32-Relay-Control">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" value="uSWWpu2nGhEVMqL">
+        </div>
+        <div class="field">
+          <label for="topicPrefix">Topic Prefix</label>
+          <input id="topicPrefix" value="homeautomation/esp32-node32s">
+        </div>
       </div>
 
-      <div class="hostRow">
-        <input id="esp32Host" placeholder="ESP32 IP or host, for example 192.168.1.25" />
-        <button class="secondary" id="saveHostBtn">Save Host</button>
-        <button class="secondary" id="connectBtn">Connect</button>
+      <div class="toolbar">
+        <button class="accent" id="connectBtn">Connect MQTT</button>
+        <button class="secondary" id="disconnectBtn">Disconnect</button>
+        <button class="primary" id="allOnBtn">All ON</button>
+        <button class="danger" id="allOffBtn">All OFF</button>
+        <button class="warn" id="statusBtn">Request Status</button>
       </div>
 
       <div class="stats">
-        <div class="panelStat">
-          <div class="label">WebSocket</div>
-          <div class="value" id="wsState">Connecting...</div>
+        <div class="stat">
+          <div class="label">MQTT Session</div>
+          <div class="value" id="mqttState">Disconnected</div>
         </div>
-        <div class="panelStat">
-          <div class="label">Wi-Fi</div>
+        <div class="stat">
+          <div class="label">ESP32 Wi-Fi</div>
           <div class="value" id="wifiState">Unknown</div>
         </div>
-        <div class="panelStat">
-          <div class="label">MQTT</div>
-          <div class="value" id="mqttState">Unknown</div>
+        <div class="stat">
+          <div class="label">ESP32 MQTT</div>
+          <div class="value" id="deviceMqttState">Unknown</div>
         </div>
-        <div class="panelStat">
-          <div class="label">IP Address</div>
+        <div class="stat">
+          <div class="label">ESP32 IP</div>
           <div class="value" id="ipState">-</div>
         </div>
       </div>
 
       <div class="statusBar" id="statusBar">
-        Waiting for ESP32 state...
+        Not connected to EMQX Cloud yet.
       </div>
     </section>
 
@@ -227,27 +260,46 @@
             <h3>Dimmer 1</h3>
             <span class="badge on" id="dimmer0Value">0</span>
           </div>
-          <div class="meta">Command format: <code>D0:value</code></div>
-          <div class="rangeWrap">
-            <input type="range" id="dimmer0" min="0" max="255" value="0">
-          </div>
+          <div class="meta">Topic: <code id="dimmer0Topic"></code></div>
+          <input type="range" id="dimmer0" min="0" max="255" value="0">
         </div>
         <div class="card">
           <div class="cardHead">
             <h3>Dimmer 2</h3>
             <span class="badge on" id="dimmer1Value">0</span>
           </div>
-          <div class="meta">Command format: <code>D1:value</code></div>
-          <div class="rangeWrap">
-            <input type="range" id="dimmer1" min="0" max="255" value="0">
-          </div>
+          <div class="meta">Topic: <code id="dimmer1Topic"></code></div>
+          <input type="range" id="dimmer1" min="0" max="255" value="0">
         </div>
       </div>
     </section>
+
+    <section class="panel" style="margin-top:20px;">
+      <h2 style="margin:0 0 14px;">Manual Publish</h2>
+      <div class="formGrid">
+        <div class="field">
+          <label for="customTopic">Topic</label>
+          <input id="customTopic">
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label for="customPayload">Payload</label>
+          <textarea id="customPayload">STATUS</textarea>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="accent" id="publishBtn">Publish</button>
+      </div>
+    </section>
+
+    <section class="log">
+      <h2 style="margin:0 0 14px;">MQTT Log</h2>
+      <pre id="logOutput"></pre>
+    </section>
   </div>
 
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script>
-    let ws = null;
+    let mqttClient = null;
     let currentState = {
       relays: Array(8).fill(0),
       dim: [0, 0],
@@ -255,62 +307,65 @@
       mqtt: false,
       ip: "-"
     };
-    let busy = false;
-    let reconnectTimer = null;
-    const hostInput = document.getElementById("esp32Host");
 
-    function getStoredHost() {
-      const saved = localStorage.getItem("esp32_ws_host");
-      if (saved) return saved;
-      return location.hostname || "";
+    const brokerUrlInput = document.getElementById("brokerUrl");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const topicPrefixInput = document.getElementById("topicPrefix");
+    const logOutput = document.getElementById("logOutput");
+    const statusBar = document.getElementById("statusBar");
+
+    function topicPrefix() {
+      return topicPrefixInput.value.trim().replace(/\/+$/, "");
     }
 
-    function currentHost() {
-      return hostInput.value.trim();
+    function stateTopic() {
+      return `${topicPrefix()}/state`;
     }
 
-    function currentWsUrl() {
-      const host = currentHost();
-      if (!host) return "";
-      return `ws://${host}/ws`;
+    function availabilityTopic() {
+      return `${topicPrefix()}/availability`;
+    }
+
+    function relayTopic(index) {
+      return `${topicPrefix()}/relay/${index}/set`;
+    }
+
+    function dimmerTopic(index) {
+      return `${topicPrefix()}/dimmer/${index}/set`;
+    }
+
+    function allTopic() {
+      return `${topicPrefix()}/all/set`;
+    }
+
+    function commandTopic() {
+      return `${topicPrefix()}/command`;
+    }
+
+    function log(message) {
+      const stamp = new Date().toLocaleTimeString();
+      logOutput.textContent = `[${stamp}] ${message}\n` + logOutput.textContent;
     }
 
     function setStatus(message) {
-      document.getElementById("statusBar").innerHTML = message;
-    }
-
-    function setBusy(value) {
-      busy = value;
-      document.querySelectorAll("button").forEach((btn) => {
-        btn.disabled = value;
-      });
-    }
-
-    function send(message) {
-      if (!ws || ws.readyState !== WebSocket.OPEN) {
-        setStatus("WebSocket is not connected to the ESP32.");
-        return false;
-      }
-      ws.send(message);
-      return true;
-    }
-
-    function ensureRelayState(index, targetOn) {
-      const current = !!currentState.relays[index];
-      if (current === targetOn) {
-        setStatus(`Relay ${index + 1} is already ${targetOn ? "ON" : "OFF"}.`);
-        return;
-      }
-      setBusy(true);
-      send(`R${index}`);
-      setTimeout(() => setBusy(false), 250);
+      statusBar.innerHTML = message;
     }
 
     function render() {
-      document.getElementById("wsState").textContent = ws && ws.readyState === WebSocket.OPEN ? "Connected" : "Disconnected";
+      document.getElementById("mqttState").textContent =
+        mqttClient && mqttClient.connected ? "Connected" : "Disconnected";
       document.getElementById("wifiState").textContent = currentState.wifi ? "Connected" : "Offline";
-      document.getElementById("mqttState").textContent = currentState.mqtt ? "Connected" : "Disconnected";
+      document.getElementById("deviceMqttState").textContent = currentState.mqtt ? "Connected" : "Disconnected";
       document.getElementById("ipState").textContent = currentState.ip || "-";
+
+      document.getElementById("dimmer0").value = currentState.dim[0] || 0;
+      document.getElementById("dimmer1").value = currentState.dim[1] || 0;
+      document.getElementById("dimmer0Value").textContent = currentState.dim[0] || 0;
+      document.getElementById("dimmer1Value").textContent = currentState.dim[1] || 0;
+      document.getElementById("dimmer0Topic").textContent = dimmerTopic(0);
+      document.getElementById("dimmer1Topic").textContent = dimmerTopic(1);
+      document.getElementById("customTopic").value = commandTopic();
 
       let html = "";
       currentState.relays.forEach((relayOn, index) => {
@@ -321,107 +376,128 @@
               <span class="badge ${relayOn ? "on" : ""}">${relayOn ? "ON" : "OFF"}</span>
             </div>
             <div class="meta">
-              GPIO ${[13,14,16,17,18,19,21,22][index]}<br>
-              ${relayOn ? "Channel is active" : "Channel is inactive"}
+              Topic: <code>${relayTopic(index + 1)}</code><br>
+              GPIO ${[13,14,16,17,18,19,21,22][index]}
             </div>
             <div class="buttonRow">
-              <button class="primary" onclick="ensureRelayState(${index}, true)">ON</button>
-              <button class="danger" onclick="ensureRelayState(${index}, false)">OFF</button>
-              <button class="secondary" onclick="send('R${index}')">Toggle</button>
+              <button class="primary" onclick="publishCommand('${relayTopic(index + 1)}','ON')">ON</button>
+              <button class="danger" onclick="publishCommand('${relayTopic(index + 1)}','OFF')">OFF</button>
+              <button class="secondary" onclick="publishCommand('${relayTopic(index + 1)}','TOGGLE')">Toggle</button>
             </div>
           </article>
         `;
       });
       document.getElementById("relayGrid").innerHTML = html;
 
-      document.getElementById("dimmer0").value = currentState.dim[0] || 0;
-      document.getElementById("dimmer1").value = currentState.dim[1] || 0;
-      document.getElementById("dimmer0Value").textContent = currentState.dim[0] || 0;
-      document.getElementById("dimmer1Value").textContent = currentState.dim[1] || 0;
-
       setStatus(
-        `Wi-Fi: <strong>${currentState.wifi ? "Connected" : "Offline"}</strong> | ` +
-        `MQTT: <strong>${currentState.mqtt ? "Connected" : "Disconnected"}</strong> | ` +
-        `IP: <strong>${currentState.ip || "-"}</strong>`
+        `Broker: <code>${brokerUrlInput.value}</code><br>` +
+        `State topic: <code>${stateTopic()}</code><br>` +
+        `Availability topic: <code>${availabilityTopic()}</code>`
       );
     }
 
-    function connectWebSocket() {
-      const wsUrl = currentWsUrl();
-      if (!wsUrl) {
-        setStatus("Enter the ESP32 IP address first, then click Connect.");
-        return;
+    function connectMqtt() {
+      if (mqttClient) {
+        mqttClient.end(true);
       }
 
-      if (ws) {
-        ws.close();
-      }
+      const clientId = `browser-tester-${Math.random().toString(16).slice(2, 10)}`;
+      const brokerUrl = brokerUrlInput.value.trim();
 
-      setStatus(`Connecting to <code>${wsUrl}</code> ...`);
-      ws = new WebSocket(wsUrl);
+      setStatus(`Connecting to <code>${brokerUrl}</code> ...`);
+      log(`Connecting to ${brokerUrl}`);
 
-      ws.onopen = () => {
-        clearTimeout(reconnectTimer);
+      mqttClient = mqtt.connect(brokerUrl, {
+        clientId,
+        username: usernameInput.value.trim(),
+        password: passwordInput.value,
+        clean: true,
+        reconnectPeriod: 3000,
+        connectTimeout: 6000
+      });
+
+      mqttClient.on("connect", () => {
+        log("MQTT connected");
+        mqttClient.subscribe([stateTopic(), availabilityTopic()], (error) => {
+          if (error) {
+            log(`Subscribe failed: ${error.message}`);
+            setStatus(`Subscribe failed: ${error.message}`);
+            return;
+          }
+          setStatus(`Connected to EMQX Cloud.<br>Subscribed to <code>${stateTopic()}</code> and <code>${availabilityTopic()}</code>`);
+          publishCommand(commandTopic(), "STATUS", false);
+        });
         render();
-        setStatus(`Connected to ESP32 dashboard at <code>${wsUrl}</code>.`);
-      };
+      });
 
-      ws.onmessage = (event) => {
-        try {
-          currentState = JSON.parse(event.data);
-          render();
-        } catch (error) {
-          setStatus(`State parse failed: ${error.message}`);
+      mqttClient.on("message", (topic, payload) => {
+        const text = payload.toString();
+        log(`Message on ${topic}: ${text}`);
+
+        if (topic === stateTopic()) {
+          try {
+            currentState = JSON.parse(text);
+            render();
+          } catch (error) {
+            log(`State parse failed: ${error.message}`);
+          }
         }
-      };
+      });
 
-      ws.onclose = () => {
+      mqttClient.on("reconnect", () => {
+        log("Reconnecting to EMQX Cloud");
         render();
-        setStatus(`WebSocket disconnected from <code>${wsUrl}</code>. Reconnecting...`);
-        reconnectTimer = setTimeout(connectWebSocket, 1500);
-      };
+      });
 
-      ws.onerror = () => {
-        setStatus(`WebSocket error for <code>${wsUrl}</code>. Check ESP32 IP and page connection.`);
-      };
+      mqttClient.on("close", () => {
+        log("MQTT connection closed");
+        render();
+      });
+
+      mqttClient.on("error", (error) => {
+        log(`MQTT error: ${error.message}`);
+        setStatus(`MQTT error: ${error.message}`);
+        render();
+      });
     }
 
-    document.getElementById("allOnBtn").addEventListener("click", () => {
-      setBusy(true);
-      send("ALLON");
-      setTimeout(() => setBusy(false), 250);
-    });
+    function disconnectMqtt() {
+      if (!mqttClient) return;
+      mqttClient.end(true);
+      mqttClient = null;
+      render();
+      setStatus("Disconnected from EMQX Cloud.");
+    }
 
-    document.getElementById("allOffBtn").addEventListener("click", () => {
-      setBusy(true);
-      send("ALLOFF");
-      setTimeout(() => setBusy(false), 250);
-    });
+    function publishCommand(topic, payload, addStatus = true) {
+      if (!mqttClient || !mqttClient.connected) {
+        setStatus("Connect to EMQX Cloud first.");
+        return;
+      }
+      mqttClient.publish(topic, String(payload));
+      log(`Published ${payload} -> ${topic}`);
+      if (addStatus) {
+        setStatus(`Published <code>${payload}</code> to <code>${topic}</code>`);
+      }
+    }
 
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      connectWebSocket();
-    });
-
-    document.getElementById("saveHostBtn").addEventListener("click", () => {
-      localStorage.setItem("esp32_ws_host", currentHost());
-      setStatus(`Saved ESP32 host: <code>${currentHost()}</code>`);
-    });
-
-    document.getElementById("connectBtn").addEventListener("click", () => {
-      localStorage.setItem("esp32_ws_host", currentHost());
-      connectWebSocket();
+    document.getElementById("connectBtn").addEventListener("click", connectMqtt);
+    document.getElementById("disconnectBtn").addEventListener("click", disconnectMqtt);
+    document.getElementById("allOnBtn").addEventListener("click", () => publishCommand(allTopic(), "ON"));
+    document.getElementById("allOffBtn").addEventListener("click", () => publishCommand(allTopic(), "OFF"));
+    document.getElementById("statusBtn").addEventListener("click", () => publishCommand(commandTopic(), "STATUS"));
+    document.getElementById("publishBtn").addEventListener("click", () => {
+      publishCommand(document.getElementById("customTopic").value.trim(), document.getElementById("customPayload").value.trim());
     });
 
     document.getElementById("dimmer0").addEventListener("change", (event) => {
-      send(`D0${event.target.value}`);
+      publishCommand(dimmerTopic(0), event.target.value);
     });
 
     document.getElementById("dimmer1").addEventListener("change", (event) => {
-      send(`D1${event.target.value}`);
+      publishCommand(dimmerTopic(1), event.target.value);
     });
 
-    hostInput.value = getStoredHost();
-    connectWebSocket();
     render();
   </script>
 </body>

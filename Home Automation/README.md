@@ -75,12 +75,14 @@ Then open the IP shown in serial monitor in your browser.
 
 Open [mqtt-test.html](/Users/ravishanker.singh/Documents/PlatformIO/Projects/Home%20Automation/mqtt-test.html) in a browser to test the EMQX topics without MQTTX.
 
-- Broker URL used by the page: `wss://broker.emqx.io:8084/mqtt`
+- Broker URL used by the page: `wss://df71f226.ala.asia-southeast1.emqxsl.com:8084/mqtt`
+- Username: `ESP32-Relay-Control`
+- Password: same EMQX Cloud password used in the firmware
 - Default topic prefix: `homeautomation/esp32-node32s`
 - It subscribes to:
   - `homeautomation/esp32-node32s/state`
   - `homeautomation/esp32-node32s/availability`
-- It can publish relay, dimmer, and manual MQTT commands directly from the browser
+- It can publish relay, dimmer, and manual MQTT commands directly from the browser over secure WebSocket
 
 ## Quick Test
 

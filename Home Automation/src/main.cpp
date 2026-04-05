@@ -1,25 +1,42 @@
 #include <Arduino.h>
 #include <WiFi.h>
-#include <ESPAsyncWebServer.h>
-#include <AsyncTCP.h>
-#include <BluetoothSerial.h>
 #include <PubSubClient.h>
+#include <WiFiClientSecure.h>
+#include "emqxsl-ca.h"
+
+#define ENABLE_LOCAL_WEB 0
+#define ENABLE_BLUETOOTH 0
+
+#if ENABLE_LOCAL_WEB
+  #include <ESPAsyncWebServer.h>
+  #include <AsyncTCP.h>
+#endif
+
+#if ENABLE_BLUETOOTH
+  #include <BluetoothSerial.h>
+#endif
 
 const char* ssid = "Black Pearl";
 const char* password = "Admin@12345!";
 const char* bluetoothName = "ESP32-Relay-Control";
 
-const char* mqttBroker = "broker.emqx.io";
-const uint16_t mqttPort = 1883;
+const char* mqttBroker = "df71f226.ala.asia-southeast1.emqxsl.com";
+const uint16_t mqttPort = 8883;
 const char* mqttUsername = "ESP32-Relay-Control";
 const char* mqttPassword = "uSWWpu2nGhEVMqL";
 const char* mqttTopicPrefix = "homeautomation/esp32-node32s";
 
+#if ENABLE_LOCAL_WEB
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
+#endif
+
+#if ENABLE_BLUETOOTH
 BluetoothSerial serialBT;
-WiFiClient wifiClient;
-PubSubClient mqttClient(wifiClient);
+#endif
+
+WiFiClientSecure secureClient;
+PubSubClient mqttClient(secureClient);
 
 #define RELAY_ON LOW
 #define RELAY_OFF HIGH
@@ -30,7 +47,9 @@ bool relayState[8] = {0};
 uint8_t dimPins[2] = {25, 26};
 int dimValue[2] = {0, 0};
 
+#if ENABLE_BLUETOOTH
 String bluetoothBuffer;
+#endif
 bool wifiConnected = false;
 bool apMode = false;
 unsigned long lastMqttConnectAttempt = 0;
@@ -77,7 +96,9 @@ String getState() {
 }
 
 void notifyClients() {
+#if ENABLE_LOCAL_WEB
   ws.textAll(getState());
+#endif
 }
 
 void publishState() {
@@ -125,12 +146,14 @@ void applyAndBroadcast() {
 }
 
 void printBluetoothHelp() {
+#if ENABLE_BLUETOOTH
   Serial.println("Bluetooth commands:");
   Serial.println("  R1ON / R1OFF / R1TOGGLE");
   Serial.println("  R2ON ... R8OFF");
   Serial.println("  ALLON / ALLOFF");
   Serial.println("  D0:128 / D1:255");
   Serial.println("  STATUS");
+#endif
 }
 
 bool handleRelayCommand(int relayNumber, const String& action) {
@@ -153,6 +176,10 @@ bool handleRelayCommand(int relayNumber, const String& action) {
 }
 
 bool handleBluetoothCommand(String command) {
+#if !ENABLE_BLUETOOTH
+  (void)command;
+  return false;
+#else
   command.trim();
   command.toUpperCase();
 
@@ -217,6 +244,7 @@ bool handleBluetoothCommand(String command) {
 
   serialBT.println("ERR Unknown command");
   return false;
+#endif
 }
 
 void handleMqttMessage(char* topic, byte* payload, unsigned int length) {
@@ -287,6 +315,8 @@ void connectMqtt() {
   String clientId = "esp32-node32s-";
   clientId += String((uint32_t)(ESP.getEfuseMac() & 0xFFFFFFFF), HEX);
 
+  Serial.print("Free heap before MQTT TLS connect: ");
+  Serial.println(ESP.getFreeHeap());
   Serial.print("Connecting to EMQX broker ");
   Serial.print(mqttBroker);
   Serial.print(":");
@@ -302,6 +332,8 @@ void connectMqtt() {
   if (!connected) {
     Serial.print("MQTT connect failed, rc=");
     Serial.println(mqttClient.state());
+    Serial.print("Free heap after MQTT failure: ");
+    Serial.println(ESP.getFreeHeap());
     return;
   }
 
@@ -314,8 +346,10 @@ void connectMqtt() {
   publishState();
 }
 
+#if ENABLE_LOCAL_WEB
 void onWsEvent(AsyncWebSocket* serverRef, AsyncWebSocketClient* client, AwsEventType type,
                void* arg, uint8_t* data, size_t len) {
+  (void)serverRef;
   if (type == WS_EVT_CONNECT) {
     Serial.println("Web client connected");
     client->text(getState());
@@ -407,7 +441,7 @@ code{background:#1f2937;padding:2px 6px;border-radius:6px}
 </div>
 <div class="sliderBox">
   <div class="label">Bluetooth device: <strong>ESP32-Relay-Control</strong></div>
-  <div class="label">MQTT broker: <code>broker.emqx.io:1883</code></div>
+  <div class="label">MQTT broker: <code>df71f226.ala.asia-southeast1.emqxsl.com:8883</code></div>
   <div class="label">Topic prefix: <code>homeautomation/esp32-node32s</code></div>
 </div>
 <div class="status" id="status">Connecting...</div>
@@ -435,6 +469,7 @@ ws.onmessage = (e)=>{ render(JSON.parse(e.data)); };
 </body>
 </html>
 )rawliteral";
+#endif
 
 void setup() {
   Serial.begin(115200);
@@ -461,13 +496,8 @@ void setup() {
     setDimmer(i, 0);
   }
 
-  if (serialBT.begin(bluetoothName)) {
-    Serial.print("Bluetooth ready: ");
-    Serial.println(bluetoothName);
-    printBluetoothHelp();
-  } else {
-    Serial.println("Bluetooth failed to start");
-  }
+  secureClient.setCACert(EMQXSL_CA_CRT);
+  secureClient.setHandshakeTimeout(20);
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -495,25 +525,39 @@ void setup() {
 
   mqttClient.setServer(mqttBroker, mqttPort);
   mqttClient.setCallback(handleMqttMessage);
+  connectMqtt();
 
+#if ENABLE_BLUETOOTH
+  if (serialBT.begin(bluetoothName)) {
+    Serial.print("Bluetooth ready: ");
+    Serial.println(bluetoothName);
+    printBluetoothHelp();
+  } else {
+    Serial.println("Bluetooth failed to start");
+  }
+#endif
+
+#if ENABLE_LOCAL_WEB
   ws.onEvent(onWsEvent);
   server.addHandler(&ws);
   server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
     request->send_P(200, "text/html", index_html);
   });
   server.begin();
-
-  connectMqtt();
+#endif
 }
 
 void loop() {
+#if ENABLE_LOCAL_WEB
   ws.cleanupClients();
+#endif
 
   if (wifiConnected) {
     connectMqtt();
     mqttClient.loop();
   }
 
+#if ENABLE_BLUETOOTH
   while (serialBT.available()) {
     const char ch = static_cast<char>(serialBT.read());
     if (ch == '\n' || ch == '\r') {
@@ -526,4 +570,5 @@ void loop() {
 
     bluetoothBuffer += ch;
   }
+#endif
 }
