@@ -4,26 +4,26 @@
 
 @layer base {
   :root {
-    --background: 172 12% 8%;
-    --foreground: 0 0% 98%;
-    --card: 172 12% 10%;
-    --card-foreground: 0 0% 98%;
-    --popover: 172 12% 10%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 173 66% 39%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 194 85% 62%;
-    --secondary-foreground: 172 12% 8%;
-    --muted: 172 12% 15%;
-    --muted-foreground: 172 5% 60%;
-    --accent: 173 66% 39%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 172 12% 18%;
-    --input: 172 12% 18%;
-    --ring: 173 66% 39%;
-    --radius: 0.75rem;
+    --background: 222 47% 4%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 6%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 6%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 173 80% 40%;
+    --primary-foreground: 222 47% 4%;
+    --secondary: 199 89% 48%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 33% 15%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 173 80% 40%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217 33% 18%;
+    --input: 217 33% 18%;
+    --ring: 173 80% 40%;
+    --radius: 1rem;
   }
 }
 
@@ -32,7 +32,23 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body antialiased;
+    @apply bg-background text-foreground font-body antialiased selection:bg-primary/30;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-card/50 backdrop-blur-md border border-white/5;
+  }
+  
+  .status-dot {
+    @apply w-2 h-2 rounded-full relative;
+  }
+  
+  .status-dot::after {
+    content: '';
+    @apply absolute inset-0 rounded-full animate-ping opacity-75;
+    background-color: inherit;
   }
 }
 
@@ -46,5 +62,18 @@
 }
 
 .animate-fan {
-  animation: fan-spin 1s linear infinite;
+  animation: fan-spin 1.5s linear infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+.active-glow {
+  box-shadow: 0 0 20px -5px hsl(var(--primary) / 0.3);
+}
+
+.active-glow-secondary {
+  box-shadow: 0 0 20px -5px hsl(var(--secondary) / 0.3);
 }

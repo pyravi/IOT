@@ -1,6 +1,6 @@
 "use client"
 
-import { Lightbulb, Power, Fan, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Lightbulb, Power, Fan, Activity } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { RelayState, useRelayStore } from '@/lib/relay-store';
@@ -10,35 +10,68 @@ export function RelayCard({ relay }: { relay: RelayState }) {
   const toggleRelay = useRelayStore(s => s.toggleRelay);
 
   const getIcon = () => {
+    const iconClass = cn(
+      "w-6 h-6 transition-all duration-500",
+      relay.active 
+        ? (relay.type === 'fan' ? "text-secondary animate-fan" : "text-primary scale-110 drop-shadow-[0_0_8px_rgba(20,184,166,0.5)]") 
+        : "text-muted-foreground/50"
+    );
+
     switch (relay.type) {
-      case 'light': return <Lightbulb className={cn("w-6 h-6", relay.active ? "text-primary fill-primary/20" : "text-muted-foreground")} />;
-      case 'fan': return <Fan className={cn("w-6 h-6", relay.active ? "text-secondary animate-fan" : "text-muted-foreground")} />;
-      default: return <Power className={cn("w-6 h-6", relay.active ? "text-primary" : "text-muted-foreground")} />;
+      case 'light': return <Lightbulb className={iconClass} fill={relay.active ? "currentColor" : "none"} />;
+      case 'fan': return <Fan className={iconClass} />;
+      default: return <Power className={iconClass} />;
     }
   };
 
   return (
-    <Card className={cn(
-      "p-4 flex flex-col justify-between transition-all duration-300 border-2",
-      relay.active ? "border-primary/50 bg-primary/5" : "border-border hover:border-border/80"
-    )}>
-      <div className="flex items-center justify-between">
+    <Card 
+      className={cn(
+        "relative group p-5 flex flex-col justify-between transition-all duration-500 border-border/50 overflow-hidden",
+        relay.active ? (relay.type === 'fan' ? "active-glow-secondary border-secondary/30 bg-secondary/5" : "active-glow border-primary/30 bg-primary/5") : "hover:border-primary/20 hover:bg-white/[0.02]"
+      )}
+    >
+      {/* Background Accent */}
+      {relay.active && (
         <div className={cn(
-          "p-2 rounded-lg bg-muted/50",
-          relay.active && relay.type === 'light' && "bg-primary/20",
-          relay.active && relay.type === 'fan' && "bg-secondary/20"
+          "absolute -right-4 -top-4 w-16 h-16 blur-2xl rounded-full opacity-20 transition-all duration-700",
+          relay.type === 'fan' ? "bg-secondary" : "bg-primary"
+        )} />
+      )}
+
+      <div className="flex items-start justify-between mb-8">
+        <div className={cn(
+          "p-3 rounded-2xl transition-all duration-500",
+          relay.active 
+            ? (relay.type === 'fan' ? "bg-secondary/10" : "bg-primary/10") 
+            : "bg-muted/30"
         )}>
           {getIcon()}
         </div>
         <Switch 
           checked={relay.active} 
           onCheckedChange={() => toggleRelay(relay.id)}
-          className="data-[state=checked]:bg-primary"
+          className={cn(
+            "data-[state=checked]:bg-primary",
+            relay.type === 'fan' && "data-[state=checked]:bg-secondary"
+          )}
         />
       </div>
-      <div className="mt-4">
-        <h3 className="font-semibold text-sm tracking-tight">{relay.name}</h3>
-        <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Relay #{relay.id}</p>
+
+      <div className="space-y-1">
+        <div className="flex items-center gap-1.5">
+          <h3 className="font-bold text-sm tracking-tight text-foreground/90">{relay.name}</h3>
+          {relay.active && <Activity className="w-3 h-3 text-primary animate-pulse" />}
+        </div>
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-bold">Relay {relay.id.toString().padStart(2, '0')}</p>
+          <span className={cn(
+            "text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md",
+            relay.active ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground/40"
+          )}>
+            {relay.active ? 'Active' : 'Idle'}
+          </span>
+        </div>
       </div>
     </Card>
   );

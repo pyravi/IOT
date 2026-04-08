@@ -1,12 +1,13 @@
 "use client"
 
 import { useState } from 'react';
-import { Sparkles, Loader2, Send } from 'lucide-react';
+import { Sparkles, Loader2, Send, Cpu } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRelayStore } from '@/lib/relay-store';
 import { naturalLanguageScheduleRelay } from '@/ai/flows/natural-language-schedule-relay';
 import { toast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 
 export function AIScheduler() {
   const [prompt, setPrompt] = useState('');
@@ -31,54 +32,81 @@ export function AIScheduler() {
         
         let logMsg = '';
         if (scheduleType === 'immediate') {
-          logMsg = `AI: Executing immediate action on Relay ${relayNumber} (${action})`;
+          logMsg = `AI CORE: Immediate execution on Relay ${relayNumber} (${action})`;
           toggleRelay(relayNumber, action === 'on');
         } else if (scheduleType === 'at_time' && timestamp) {
           const timeStr = new Date(timestamp).toLocaleTimeString();
-          logMsg = `AI: Scheduled Relay ${relayNumber} ${action} at ${timeStr}`;
+          logMsg = `AI CORE: Scheduled Relay ${relayNumber} ${action} at ${timeStr}`;
         } else if (scheduleType === 'after_delay' && delaySeconds !== undefined) {
-          logMsg = `AI: Scheduled Relay ${relayNumber} ${action} after ${delaySeconds}s delay`;
+          logMsg = `AI CORE: Scheduled Relay ${relayNumber} ${action} after ${delaySeconds}s delay`;
         }
 
         addLog(logMsg, 'info');
         toast({
-          title: "Action Scheduled",
+          title: "Logic Processed",
           description: logMsg,
+          className: "bg-primary text-primary-foreground border-none font-bold",
         });
         setPrompt('');
       }
     } catch (error) {
       console.error(error);
-      addLog("AI: Failed to interpret prompt", "error");
+      addLog("AI ERR: Failed to interpret neural request", "error");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
-      <div className="flex items-center gap-2 mb-3">
-        <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-          <Sparkles className="w-4 h-4" />
+    <div className="relative group overflow-hidden bg-card/40 border border-border/50 rounded-[1.5rem] p-6 shadow-sm backdrop-blur-sm transition-all duration-500 hover:border-primary/30">
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+      
+      <div className="relative z-10 flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20">
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-black uppercase tracking-widest text-foreground/80">Neural Command Bridge</h3>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">Natural Language Relay Interface</p>
+          </div>
         </div>
-        <h3 className="text-sm font-semibold tracking-tight">AI Command Center</h3>
+        <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-[9px] font-black uppercase tracking-widest px-2 py-0.5">Ready</Badge>
       </div>
-      <form onSubmit={handleSubmit} className="flex gap-2">
-        <Input 
-          placeholder="e.g. 'Turn on bed light at 10 PM'..."
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          className="bg-background border-border/50 focus-visible:ring-primary"
-        />
+
+      <form onSubmit={handleSubmit} className="relative z-10 flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1 group">
+          <Input 
+            placeholder="e.g. 'Turn on bed light at 10 PM'..."
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            className="h-12 bg-background/50 border-border/50 focus-visible:ring-primary rounded-xl pl-12 transition-all duration-300 focus:bg-background shadow-inner"
+          />
+          <Cpu className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50 transition-colors group-focus-within:text-primary" />
+        </div>
         <Button 
           disabled={isLoading || !prompt.trim()}
           type="submit"
-          className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
+          className="h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-widest text-[10px] px-8 rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-95"
         >
           {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-          <span className="ml-2 hidden sm:inline">Interpret</span>
+          <span className="ml-3">Process</span>
         </Button>
       </form>
+      
+      <div className="relative z-10 mt-6 flex flex-wrap gap-2">
+        <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 mr-2 py-1">Quick Hints:</span>
+        {["Turn off all lights", "Fan on in 5 min", "Relay 5 toggle"].map((hint) => (
+          <button 
+            key={hint}
+            type="button"
+            onClick={() => setPrompt(hint)}
+            className="text-[9px] font-bold uppercase tracking-tight text-muted-foreground/60 hover:text-primary transition-colors bg-white/5 hover:bg-primary/10 px-2 py-1 rounded-md border border-border/50"
+          >
+            "{hint}"
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
