@@ -1,4 +1,3 @@
-
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -156,7 +155,7 @@ export const useRelayStore = create<RelayStore>()(
       }
     }),
     {
-      name: 'circuit-commander-storage-v2',
+      name: 'home-assistant-storage-v2',
       partialize: (state) => ({
         ssid: state.ssid,
         wifiPass: state.wifiPass,

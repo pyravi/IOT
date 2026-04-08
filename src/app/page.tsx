@@ -70,11 +70,11 @@ export default function Home() {
             <div className="space-y-1">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
-                  <Cpu className="w-5 h-5 text-primary-foreground" />
+                  <Activity className="w-5 h-5 text-primary-foreground" />
                 </div>
                 <div>
                   <h1 className="text-2xl font-black tracking-tight flex items-center gap-2">
-                    Circuit Commander
+                    Home Assistant
                     <Badge variant="outline" className="text-[10px] uppercase tracking-tighter h-5 border-primary/20 text-primary bg-primary/5">PRO v2.5</Badge>
                   </h1>
                   <div className="flex items-center gap-3 text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
@@ -259,7 +259,7 @@ export default function Home() {
           <footer className="pt-8 border-t border-border/50 flex flex-col sm:flex-row justify-between items-center gap-4 text-[9px] text-muted-foreground uppercase tracking-[0.3em] font-black">
             <span className="flex items-center gap-2">
               <Cpu className="w-3 h-3" /> 
-              Circuit Commander v2.5 Deployment
+              Home Assistant v2.5 Deployment
             </span>
             <div className="flex items-center gap-6">
               <span className="flex items-center gap-2"><div className="w-1 h-1 rounded-full bg-primary" /> {connectionMode} Path</span>

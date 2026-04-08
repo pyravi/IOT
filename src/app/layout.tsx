@@ -3,7 +3,7 @@ import './globals.css';
 import { SidebarProvider } from '@/components/ui/sidebar';
 
 export const metadata: Metadata = {
-  title: 'Home Automation | MQTT Relay Control',
+  title: 'Home Assistant | IoT Control Center',
   description: '8-Channel ESP32 Relay Controller with AI Scheduling',
 };
 

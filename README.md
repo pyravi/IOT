@@ -1,4 +1,4 @@
-# Circuit Commander - IOT Relay Control
+# Home Assistant - IOT Relay Control
 
 An AI-powered dashboard for controlling an 8-channel ESP32 relay system via MQTT and Bluetooth.
 
@@ -16,7 +16,7 @@ git init
 git add .
 
 # Create your first commit
-git commit -m "feat: initial version of Circuit Commander dashboard"
+git commit -m "feat: initial version of Home Assistant dashboard"
 
 # Link your local repo to GitHub using HTTPS
 git remote add origin https://github.com/pyravi/IOT.git
