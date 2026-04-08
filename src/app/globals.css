@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 172 12% 8%;
+    --foreground: 0 0% 98%;
+    --card: 172 12% 10%;
+    --card-foreground: 0 0% 98%;
+    --popover: 172 12% 10%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 173 66% 39%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 194 85% 62%;
+    --secondary-foreground: 172 12% 8%;
+    --muted: 172 12% 15%;
+    --muted-foreground: 172 5% 60%;
+    --accent: 173 66% 39%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 172 12% 18%;
+    --input: 172 12% 18%;
+    --ring: 173 66% 39%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+}
+
+.console-text {
+  font-family: var(--font-code);
+}
+
+@keyframes fan-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-fan {
+  animation: fan-spin 1s linear infinite;
+}
