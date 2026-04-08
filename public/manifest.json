@@ -1,5 +1,6 @@
+
 {
-  "name": "Home Assistant IoT",
+  "name": "Home Assistant",
   "short_name": "Home Assistant",
   "description": "8-Channel ESP32 Relay Controller with AI Scheduling",
   "start_url": "/",
@@ -8,15 +9,16 @@
   "theme_color": "#14b8a6",
   "icons": [
     {
-      "src": "https://picsum.photos/seed/home/192/192",
+      "src": "https://picsum.photos/seed/home-icon/192/192",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "https://picsum.photos/seed/home/512/512",
+      "src": "https://picsum.photos/seed/home-icon/512/512",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
