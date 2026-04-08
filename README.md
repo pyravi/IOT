@@ -38,15 +38,34 @@ git checkout -b mobile-app
 git push -u origin mobile-app
 ```
 
+## 🌐 Free Deployment
+You can deploy this dashboard for free using several platforms. Once deployed, you can access it from anywhere in the world.
+
+### 1. Vercel (Recommended)
+1. Create a free account at [Vercel](https://vercel.com).
+2. Connect your GitHub account.
+3. Select your `IOT` repository and click **Deploy**.
+4. **Important:** Add your `GEMINI_API_KEY` to the Environment Variables section in the Vercel dashboard.
+
+### 2. Firebase App Hosting
+1. Go to the [Firebase Console](https://console.firebase.google.com/).
+2. Create a new project.
+3. Navigate to **App Hosting** and connect your GitHub repository.
+4. Follow the steps to deploy your Next.js site.
+
+### 📱 Use as a Mobile App
+To use this as a dedicated mobile app on your phone:
+1. Open your deployed URL in Chrome (Android) or Safari (iOS).
+2. Tap the **Share** or **Menu** button.
+3. Select **"Add to Home Screen"**.
+4. The dashboard will now appear as an icon on your phone and open in full-screen mode without browser bars.
+
 ## 🛠 Features
 - **AI Scheduling:** Natural language processing for relay commands (e.g., "Turn off the lights in 30 minutes").
 - **MQTT Mode:** Remote control via your MQTT broker.
 - **Local Mode:** Direct control using Web Bluetooth (R1ON/R1OFF command structure).
 - **WiFi Scanning:** Select from nearby networks and save credentials.
 - **System Console:** Real-time logging of all PUB/SUB and Local commands.
-
-## 📱 Mobile Optimized
-The dashboard uses a responsive Sidebar layout. To view the **System Console** on mobile, click the **Terminal icon** in the top navigation bar.
 
 ## 🔌 ESP32 Configuration
 Ensure your ESP32 backend is configured with the following defaults found in `src/lib/relay-store.ts`:
