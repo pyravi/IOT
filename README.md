@@ -53,12 +53,12 @@ You can deploy this dashboard for free using several platforms. Once deployed, y
 3. Navigate to **App Hosting** and connect your GitHub repository.
 4. Follow the steps to deploy your Next.js site.
 
-### 📱 Use as a Mobile App
-To use this as a dedicated mobile app on your phone:
-1. Open your deployed URL in Chrome (Android) or Safari (iOS).
-2. Tap the **Share** or **Menu** button.
+## 📱 Use as a Mobile App (Android APK Alternative)
+To use this as a dedicated mobile app on your phone without needing a Play Store APK:
+1. Open your deployed URL in **Chrome** (Android) or **Safari** (iOS).
+2. Tap the **Menu** (three dots) or **Share** button.
 3. Select **"Add to Home Screen"**.
-4. The dashboard will now appear as an icon on your phone and open in full-screen mode without browser bars.
+4. The dashboard will now appear as an icon on your phone and open in **standalone mode** (full-screen, no address bar), just like a real APK.
 
 ## 🛠 Features
 - **AI Scheduling:** Natural language processing for relay commands (e.g., "Turn off the lights in 30 minutes").
