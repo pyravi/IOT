@@ -67,3 +67,4 @@ Ensure your ESP32 backend matches the defaults in `src/lib/relay-store.ts`:
 lsof -i :9002 -n -P
 kill process id
 npm run dev
+npx vercel --prod
