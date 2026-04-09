@@ -19,8 +19,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRelayStore, WifiNetwork } from '@/lib/relay-store';
+import { DeviceSettingsPayload, useRelayStore, WifiNetwork } from '@/lib/relay-store';
 import { cn } from '@/lib/utils';
+import { getMqttWebSocketUrl } from '@/lib/mqtt-client';
 
 interface SettingsDialogProps {
   forceOpen?: boolean;
@@ -47,14 +48,34 @@ export function SettingsDialog({ forceOpen }: SettingsDialogProps) {
     if (forceOpen) setOpen(true);
   }, [forceOpen]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     store.updateSettings(config);
-    store.addLog(`System Configuration Updated Successfully`, 'success');
+    store.addLog(`System Configuration Updated Locally`, 'success');
+
+    try {
+      await store.saveDeviceConfig(config as DeviceSettingsPayload);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown save error';
+      store.addLog(`SAVE ERR: ${message}`, 'error');
+    }
+
     setOpen(false);
   };
 
-  const handleScan = async () => {
-    await store.scanWifi();
+  const handleWifiScan = async () => {
+    try {
+      await store.scanWifi();
+    } catch {
+      // Errors are already logged via store.
+    }
+  };
+
+  const handleBluetoothScan = async () => {
+    try {
+      await store.scanBluetooth(config.bluetoothName);
+    } catch {
+      // Errors are already logged via store.
+    }
   };
 
   const selectNetwork = (network: WifiNetwork) => {
@@ -91,14 +112,19 @@ export function SettingsDialog({ forceOpen }: SettingsDialogProps) {
           <TabsContent value="mqtt" className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label className="flex items-center gap-2"><Server className="w-3 h-3" /> Broker IP</Label>
-                <Input value={config.mqttBroker} onChange={e => setConfig({...config, mqttBroker: e.target.value})} placeholder="Broker Address" />
+                <Label className="flex items-center gap-2"><Server className="w-3 h-3" /> Broker Host / WS URL</Label>
+                <Input value={config.mqttBroker} onChange={e => setConfig({...config, mqttBroker: e.target.value})} placeholder="broker.example.com or wss://broker.example.com/mqtt" />
               </div>
               <div className="grid gap-2">
                 <Label className="flex items-center gap-2"><Hash className="w-3 h-3" /> Port</Label>
-                <Input value={config.mqttPort} onChange={e => setConfig({...config, mqttPort: e.target.value})} placeholder="8883" />
+                <Input value={config.mqttPort} onChange={e => setConfig({...config, mqttPort: e.target.value})} placeholder="8084" />
               </div>
             </div>
+            <p className="text-[10px] text-muted-foreground italic px-1">
+              Browser deployments can only use MQTT over WebSockets. Example:
+              {' '}
+              {config.mqttBroker ? getMqttWebSocketUrl(config.mqttBroker, config.mqttPort) : 'wss://broker.example.com:8084/mqtt'}
+            </p>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label className="flex items-center gap-2"><User className="w-3 h-3" /> Username</Label>
@@ -111,7 +137,7 @@ export function SettingsDialog({ forceOpen }: SettingsDialogProps) {
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-2"><Tag className="w-3 h-3" /> Topic Prefix</Label>
-              <Input value={config.mqttTopicPrefix} onChange={e => setConfig({...config, mqttTopicPrefix: e.target.value})} placeholder="homeautomation/esp32" />
+              <Input value={config.mqttTopicPrefix} onChange={e => setConfig({...config, mqttTopicPrefix: e.target.value})} placeholder="homeautomation/esp32-node32s" />
             </div>
           </TabsContent>
 
@@ -128,14 +154,23 @@ export function SettingsDialog({ forceOpen }: SettingsDialogProps) {
                 <Button 
                   variant="outline" 
                   size="icon" 
-                  onClick={handleScan}
-                  disabled={store.isScanningWifi}
-                  title="Scan for Networks"
+                  onClick={handleWifiScan}
+                  disabled={store.isScanningWifi || store.isScanningBluetooth}
+                  title={
+                    store.connectionMode === 'Bluetooth' && !store.bluetoothDeviceConnected
+                      ? 'Connect BLE device first using Scan for Device'
+                      : 'Scan for Networks'
+                  }
                 >
                   <RefreshCw className={cn("w-4 h-4", store.isScanningWifi && "animate-spin")} />
                 </Button>
               </div>
             </div>
+            {store.connectionMode === 'Bluetooth' && !store.bluetoothDeviceConnected && (
+              <p className="text-[10px] text-amber-500 italic px-1">
+                Bluetooth mode is active. Connect device from the Bluetooth tab first, then scan WiFi.
+              </p>
+            )}
 
             {/* Scanned Networks List */}
             {store.scannedNetworks.length > 0 && (
@@ -189,8 +224,15 @@ export function SettingsDialog({ forceOpen }: SettingsDialogProps) {
                 <p className="text-sm font-semibold">Ready for Bluetooth Pairing</p>
                 <p className="text-[11px] text-muted-foreground">The app will search for "{config.bluetoothName}"</p>
               </div>
-              <Button variant="secondary" size="sm" className="w-full gap-2">
-                <Search className="w-3.5 h-3.5" /> Scan for Device
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full gap-2"
+                onClick={handleBluetoothScan}
+                disabled={store.isScanningBluetooth || store.isScanningWifi}
+              >
+                <Search className={cn("w-3.5 h-3.5", store.isScanningBluetooth && "animate-spin")} />
+                {store.bluetoothDeviceConnected ? 'Reconnect Device' : 'Scan for Device'}
               </Button>
             </div>
             <p className="text-[10px] text-muted-foreground italic">

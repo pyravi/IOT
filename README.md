@@ -59,3 +59,11 @@ Ensure your ESP32 backend matches the defaults in `src/lib/relay-store.ts`:
 - **Dual Mode:** Remote control via MQTT or Local control via Web Bluetooth.
 - **WiFi Scanning:** Connect your ESP32 to home networks via the UI.
 - **System Console:** Real-time logging of all hardware commands.
+
+
+
+# Toubleshoot 
+
+lsof -i :9002 -n -P
+kill process id
+npm run dev

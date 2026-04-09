@@ -33,7 +33,7 @@ export function AIScheduler() {
         let logMsg = '';
         if (scheduleType === 'immediate') {
           logMsg = `AI CORE: Immediate execution on Relay ${relayNumber} (${action})`;
-          toggleRelay(relayNumber, action === 'on');
+          await toggleRelay(relayNumber, action === 'on');
         } else if (scheduleType === 'at_time' && timestamp) {
           const timeStr = new Date(timestamp).toLocaleTimeString();
           logMsg = `AI CORE: Scheduled Relay ${relayNumber} ${action} at ${timeStr}`;

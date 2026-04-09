@@ -50,7 +50,9 @@ export function RelayCard({ relay }: { relay: RelayState }) {
         </div>
         <Switch 
           checked={relay.active} 
-          onCheckedChange={() => toggleRelay(relay.id)}
+          onCheckedChange={() => {
+            void toggleRelay(relay.id);
+          }}
           className={cn(
             "data-[state=checked]:bg-primary",
             relay.type === 'fan' && "data-[state=checked]:bg-secondary"

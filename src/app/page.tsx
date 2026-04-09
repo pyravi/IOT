@@ -22,7 +22,10 @@ export default function Home() {
     isConfigured,
     addLog, 
     setConnectionStatus,
-    setConnectionMode
+    setConnectionMode,
+    toggleAllRelays,
+    connectMqtt,
+    disconnectMqtt,
   } = useRelayStore();
 
   const { toggleSidebar, state } = useSidebar();
@@ -35,20 +38,24 @@ export default function Home() {
   }, [isConfigured]);
 
   useEffect(() => {
-    const connect = async () => {
-      if (!isConfigured()) return;
-      
-      setConnectionStatus('Connecting...');
-      addLog(`System: Initiating ${connectionMode} secure bridge...`, 'warning');
-      
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      setConnectionStatus('Connected');
-      addLog(`Success: ${connectionMode} handshake completed`, 'success');
+    if (connectionMode !== 'MQTT') {
+      disconnectMqtt();
+      return;
+    }
+
+    if (!mqttBroker) {
+      setConnectionStatus('Disconnected');
+      return;
+    }
+
+    void connectMqtt().catch(() => {
+      // Connection errors are already surfaced via store logs/state.
+    });
+
+    return () => {
+      disconnectMqtt();
     };
-    
-    connect();
-  }, [mqttBroker, connectionMode, setConnectionStatus, addLog, isConfigured]);
+  }, [mqttBroker, connectionMode, connectMqtt, disconnectMqtt, setConnectionStatus]);
 
   const handleModeToggle = () => {
     const nextMode = connectionMode === 'MQTT' ? 'Bluetooth' : 'MQTT';
@@ -57,6 +64,14 @@ export default function Home() {
   };
 
   const activeCount = relays.filter(r => r.active).length;
+
+  const handleAllOn = () => {
+    void toggleAllRelays(true);
+  };
+
+  const handleAllOff = () => {
+    void toggleAllRelays(false);
+  };
 
   return (
     <>
@@ -143,7 +158,24 @@ export default function Home() {
                     <LayoutDashboard className="w-4 h-4 text-primary" />
                     <h2 className="text-sm font-black uppercase tracking-widest text-foreground/70">Control Center</h2>
                   </div>
-                  <Button variant="link" className="text-[10px] uppercase font-bold text-muted-foreground hover:text-primary p-0 h-auto">View All Groups</Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="text-[10px] uppercase font-black tracking-wider"
+                      onClick={handleAllOn}
+                    >
+                      All ON
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-[10px] uppercase font-black tracking-wider"
+                      onClick={handleAllOff}
+                    >
+                      All OFF
+                    </Button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                   {relays.map((relay) => (
